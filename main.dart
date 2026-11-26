@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const supabaseUrl = 'ضع_رابط_المشروع_هنا';
-const supabaseKey = 'ضع_مفتاح_anon_هنا';
+const supabaseUrl = 'https://wvkmgqnjboalhpjxgivx.supabase.co';
+const supabaseKey = 'sb_publishable_aMwAAK5J6eUU_KlTsDke0Q_wsaosWUN';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
