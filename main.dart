@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+const supabaseUrl = 'ضع_رابط_المشروع_هنا';
+const supabaseKey = 'ضع_مفتاح_anon_هنا';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   ErrorWidget.builder = (d) => Scaffold(
         body: Center(
           child: Padding(
@@ -9,6 +14,7 @@ void main() {
           ),
         ),
       );
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
   runApp(const App());
 }
 
@@ -26,24 +32,45 @@ class App extends StatelessWidget {
   }
 }
 
-class Home extends StatefulWidget {
+class Home extends StatelessWidget {
   const Home({super.key});
-  @override
-  State<Home> createState() => _HomeState();
-}
 
-class _HomeState extends State<Home> {
-  int n = 0;
+  Future<List<Map<String, dynamic>>> load() {
+    return Supabase.instance.client
+        .from('assets')
+        .select()
+        .order('created_at', ascending: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('سوق الأصول الرقمية')),
-      body: Center(
-        child: Text('عدد الضغطات: $n', style: const TextStyle(fontSize: 24)),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => setState(() => n++),
-        child: const Icon(Icons.add),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: load(),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            return Center(child: Text('خطأ: ${snap.error}'));
+          }
+          final items = snap.data ?? [];
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: items.length,
+            itemBuilder: (c, i) {
+              final a = items[i];
+              return Card(
+                child: ListTile(
+                  title: Text(a['title'] ?? ''),
+                  subtitle: Text(a['description'] ?? ''),
+                  trailing: Text('\$${a['price']}'),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
