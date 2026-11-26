@@ -16,6 +16,7 @@ jobs:
         with:
           channel: stable
       - run: flutter create --org com.osama --project-name assets_market --platforms android app
+      - run: cd app && flutter pub add supabase_flutter
       - run: cp main.dart app/lib/main.dart
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' app/android/app/src/main/AndroidManifest.xml
       - run: cd app && flutter build apk --release
