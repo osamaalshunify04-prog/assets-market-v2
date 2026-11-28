@@ -45,7 +45,7 @@ class Home extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('سوق الأصول الرقمية')),
+      appBar: AppBar(title: const Text('سوق الأصول الرقمية - v3')),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: load(),
         builder: (context, snap) {
