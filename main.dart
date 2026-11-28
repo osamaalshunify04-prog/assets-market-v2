@@ -780,3 +780,136 @@ class _CommentsPageState extends State<CommentsPage> {
                   child: TextField(
                     controller: _c,
                     decoration: const InputDecoration(
+                      hintText: 'اكتب تعليقاً...',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.send), onPressed: _send),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- حسابي ----------------
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final _name = TextEditingController();
+  List<Map<String, dynamic>> _mine = [];
+  bool _loading = true;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p =
+          await sb.from('profiles').select().eq('id', myId).maybeSingle();
+      final a = await sb
+          .from('assets')
+          .select('*, profiles(username)')
+          .eq('owner_id', myId)
+          .order('created_at', ascending: false);
+      if (!mounted) return;
+      setState(() {
+        _name.text = (p?['username'] ?? '').toString();
+        _mine = List<Map<String, dynamic>>.from(a);
+        _loading = false;
+        _err = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _saveName() async {
+    final n = _name.text.trim();
+    if (n.isEmpty) return;
+    try {
+      await sb.from('profiles').update({'username': n}).eq('id', myId);
+      if (mounted) toast(context, 'تم حفظ الاسم');
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('حسابي'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () => sb.auth.signOut(),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _err != null
+              ? Center(child: Text('خطأ: $_err'))
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(sb.auth.currentUser?.email ?? ''),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _name,
+                      decoration: InputDecoration(
+                        labelText: 'اسم المستخدم',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.save),
+                          onPressed: _saveName,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'أصولي (${_mine.length})',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    if (_mine.isEmpty)
+                      const Text('لم تنشر أي أصل بعد. اضغط تبويب "بيع".'),
+                    ..._mine.map(
+                      (a) => Card(
+                        child: ListTile(
+                          title: Text(a['title'] ?? ''),
+                          subtitle: Text(a['category'] ?? ''),
+                          trailing: Text('\$${a['price']}'),
+                          onTap: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AssetPage(asset: a),
+                              ),
+                            );
+                            _load();
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+    );
+  }
+}
