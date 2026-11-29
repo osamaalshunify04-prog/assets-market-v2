@@ -19,16 +19,7 @@ jobs:
       - run: cd app && flutter pub add supabase_flutter image_picker
       - run: cp main.dart app/lib/main.dart
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' app/android/app/src/main/AndroidManifest.xml
-      - name: Disable lint vital
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/no-lint.gradle <<'EOF'
-          allprojects {
-            tasks.configureEach { t ->
-              if (t.name.startsWith('lintVital')) { t.enabled = false }
-            }
-          }
-          EOF
+      - run: mkdir -p ~/.gradle/init.d && printf "allprojects { tasks.configureEach { t -> if (t.name.startsWith('lintVital')) { t.enabled = false } } }\n" > ~/.gradle/init.d/no-lint.gradle
       - run: cd app && flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
