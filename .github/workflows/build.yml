@@ -17,9 +17,15 @@ jobs:
           channel: stable
       - run: flutter create --org com.osama --project-name assets_market --platforms android app
       - run: cd app && flutter pub add supabase_flutter image_picker
-      - run: cp main.dart app/lib/main.dart
+      - run: cp main.dart ai.dart app/lib/
+      - name: Patch main.dart for AI assistant
+        run: |
+          sed -i "1i import 'ai.dart';" app/lib/main.dart
+          sed -i 's#body: pages\[i],#body: pages[i], floatingActionButton: i <= 1 ? const AiFab() : null,#' app/lib/main.dart
+          sed -i 's#if (e is StorageException) return e.message;#if (e is StorageException) return e.message; if (e is FunctionException) return aiErr(e);#' app/lib/main.dart
+          grep -q "AiFab" app/lib/main.dart
+          grep -q "aiErr" app/lib/main.dart
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' app/android/app/src/main/AndroidManifest.xml
-      - run: mkdir -p ~/.gradle/init.d && printf "allprojects { tasks.configureEach { t -> if (t.name.startsWith('lintVital')) { t.enabled = false } } }\n" > ~/.gradle/init.d/no-lint.gradle
       - run: cd app && flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
